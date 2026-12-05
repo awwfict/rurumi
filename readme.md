@@ -6,7 +6,7 @@ Rurumi - это перевод и адаптация проекта [Recurrent](
 Rurumi обращает строки типа «каждый вторник и четверг до конца этого месяца» в [RFC-compliant RRULES][1], для совмещения с календарем или [python-dateutil's][2] rrulestr。 а так же принимает такие rrules и возвращает их описание на естественном языке。
 
 ```sh
-pip install git+https://github.com/awwfict/rurumi
+pip install rrmis
 ```
 ## 1️⃣ как это выглядит
 ### даты
