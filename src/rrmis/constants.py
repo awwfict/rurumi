@@ -89,10 +89,15 @@ RE_RECURRING_UNIT = re.compile(r'weekly|monthly|yearly')
 def get_number(s):
     try:
         return int(s)
-    except ValueError:
-        return numbers.index(s)
+    except (TypeError, ValueError):
+        try:
+            return numbers.index(s)
+        except (TypeError, ValueError):
+            return None
 
 def get_ordinal_index(s):
+    if not isinstance(s, str) or not s:
+        return None
     try:
         return int(s[:-2])
     except ValueError:
@@ -103,22 +108,28 @@ def get_ordinal_index(s):
             if i == 10:         # Issue #18
                 return -1       # Issue #18
             return sign * (i + 1)   # Issue #18
-    raise ValueError        # pragma nocover
+    return None
 
 def get_DoW(s):
+    if not isinstance(s, str):
+        return []
     for i, dow in enumerate(RE_DOWS):
         if dow.search(s):
             return weekday_codes[i].split(',')
-    raise ValueError        # pragma nocover
+    return []
 
 def get_MoY(s):
+    if not isinstance(s, str):
+        return None
     for i, moy in enumerate(RE_MOYS):
         if moy.search(s):
             return i + 1
-    raise ValueError        # pragma nocover
+    return None
 
 def get_unit_freq(s):
+    if not isinstance(s, str):
+        return None
     for i, unit in enumerate(units):
         if unit in s:
             return units_freq[i]
-    raise ValueError        # pragma nocover
+    return None

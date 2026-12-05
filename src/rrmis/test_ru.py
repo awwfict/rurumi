@@ -7,6 +7,7 @@ from datetime import datetime as dt
 
 from rrmis.event_parser import RecurringEvent
 from rrmis.ru import translate
+from rrmis.constants import get_number, get_ordinal_index, get_DoW, get_MoY, get_unit_freq
 
 NOW = datetime.datetime(2010, 1, 1)
 
@@ -68,6 +69,11 @@ expressions = [
     ('каждый день в 10 часов', 'RRULE:BYHOUR=10;BYMINUTE=0;INTERVAL=1;FREQ=DAILY'),
     ('каждый день в полдень', 'RRULE:BYHOUR=12;BYMINUTE=0;INTERVAL=1;FREQ=DAILY'),
     ('каждый день в 10.05', 'RRULE:BYHOUR=10;BYMINUTE=5;INTERVAL=1;FREQ=DAILY'),
+    ('каждый день в 1200', 'RRULE:BYHOUR=12;BYMINUTE=0;INTERVAL=1;FREQ=DAILY'),
+    ('каждый день в 12-00', 'RRULE:BYHOUR=12;BYMINUTE=0;INTERVAL=1;FREQ=DAILY'),
+    ('каждый день в 12;00', 'RRULE:BYHOUR=12;BYMINUTE=0;INTERVAL=1;FREQ=DAILY'),
+    ('каждый день в 12.00', 'RRULE:BYHOUR=12;BYMINUTE=0;INTERVAL=1;FREQ=DAILY'),
+
 
     # начало и конец повторения
     ('каждую среду до 5 мая', 'RRULE:BYDAY=WE;INTERVAL=1;FREQ=WEEKLY;UNTIL=20100505'),
@@ -112,6 +118,10 @@ expressions = [
     ('послезавтра', dt(2010, 1, 3, 0, 0)),
     ('сегодня в 18:00', dt(2010, 1, 1, 18, 0)),
     ('в 15.30', dt(2010, 1, 1, 15, 30)),
+    ('в 1200', dt(2010, 1, 1, 12, 0)),
+    ('в 12-00', dt(2010, 1, 1, 12, 0)),
+    ('в 12;00', dt(2010, 1, 1, 12, 0)),
+    ('в 12.00', dt(2010, 1, 1, 12, 0)),
     ('в пятницу', dt(2010, 1, 8, 0, 0)),
     ('в следующий вторник', dt(2010, 1, 5, 9, 0)),
     ('через 3 дня', dt(2010, 1, 4, 0, 0)),
@@ -187,6 +197,27 @@ class RussianTest(unittest.TestCase):
 
     def test_english_untouched(self):
         self.assertEqual(translate('every monday at 3pm'), 'every monday at 3pm')
+        self.assertEqual(translate('Every Monday'), 'Every Monday')
+        self.assertEqual(translate('every day at 12-00'), 'every day at 12:00')
+
+    def test_invalid_lookup_values_do_not_raise(self):
+        self.assertIsNone(get_number('not-a-number'))
+        self.assertIsNone(get_number(None))
+        self.assertIsNone(get_ordinal_index('not-an-ordinal'))
+        self.assertIsNone(get_ordinal_index(None))
+        self.assertEqual(get_DoW('xyz'), [])
+        self.assertEqual(get_DoW(None), [])
+        self.assertIsNone(get_MoY('not-a-month'))
+        self.assertIsNone(get_MoY(None))
+        self.assertIsNone(get_unit_freq('not-a-unit'))
+        self.assertIsNone(get_unit_freq(None))
+
+    def test_invalid_clock_is_not_parsed(self):
+        parser = RecurringEvent(now_date=NOW)
+        for text in ('в 25-90', 'каждый день в 25-90', 'every day at 25-90',
+                     'каждый день в 12-90', 'каждый день в 2590'):
+            with self.subTest(text=text):
+                self.assertIsNone(parser.parse(text))
 
 
 if __name__ == '__main__':

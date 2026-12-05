@@ -3,6 +3,7 @@ import datetime
 import logging
 import sys
 import calendar
+from typing import Optional, Union
 #import traceback
 
 try:
@@ -11,7 +12,7 @@ except ImportError:     # pragma nocover
     import parsedatetime
 
 from rrmis.constants import *
-from rrmis.ru import translate     # rurumi: русская фраза -> английская
+from rrmis.ru import translate, has_invalid_clock     # rurumi: русская фраза -> английская
 
 DEBUG=False
 
@@ -239,46 +240,51 @@ class RecurringEvent(object):
                 result += exdate
         return result
 
-    def parse(self, s):
-        # returns a rrule string if it is a recurring date, a datetime.datetime
-        # if it is a non-recurring date, and None if it is neither.
+    def parse(self, s) -> Optional[Union[str, datetime.datetime]]:
+        # Returns an RRULE string, a datetime, or None when the input is not parseable.
+        # Parsing errors must never escape this public method.
         self._reset()
-        if not s:
+        try:
+            if not s or has_invalid_clock(s):
+                return None
+            s = translate(s)                # rurumi
+            s = normalize(s)
+            s = handle_begin_end(s)         # Issue #12
+            event = self.parse_start_and_end(s)
+            if not event:
+                return None
+            self.is_recurring = self.parse_event(event)
+            if self.is_recurring:
+                # get time if its obvious
+                m = RE_AT_TIME.search(event)
+                if not m:                       # Issue #13
+                    m = RE_TIME.match(event)        # Issue #13
+                    if m and not RE_DEF_TIME.search(m.group(0)):    # Issue #13: We have to be sure this is a time
+                        m = None                # Issue #13
+                if m:
+                    self.byhour.append(str(self.get_hour(m.group('hour'), m.group('mod'))))
+                    mn = m.group('minute')
+                    if mn is None:
+                        mn = 0
+                    try:
+                        mn = int(mn)
+                        self.byminute.append(str(mn))
+                    except ValueError:      # pragma nocover
+                        pass
+                return self.get_RFC_rrule()
+            date = self.parse_date(s)
+            if date is not None:
+                date, found = self.parse_time(s, date)
+                return date
+            # maybe we have a simple time expression
+            date, found = self.parse_time(s, self.now_date)
+            if found:
+                return date
             return None
-        s = translate(s)                # rurumi
-        s = normalize(s)
-        s = handle_begin_end(s)         # Issue #12
-        event = self.parse_start_and_end(s)
-        if not event:
+        except Exception:
+            log.exception('Failed to parse input: %r', s)
+            self._reset()
             return None
-        self.is_recurring = self.parse_event(event)
-        if self.is_recurring:
-            # get time if its obvious
-            m = RE_AT_TIME.search(event)
-            if not m:                       # Issue #13
-                m = RE_TIME.match(event)        # Issue #13
-                if m and not RE_DEF_TIME.search(m.group(0)):    # Issue #13: We have to be sure this is a time
-                    m = None                # Issue #13
-            if m:
-                self.byhour.append(str(self.get_hour(m.group('hour'), m.group('mod'))))
-                mn = m.group('minute')
-                if mn is None:
-                    mn = 0
-                try:
-                    mn = int(mn)
-                    self.byminute.append(str(mn))
-                except ValueError:      # pragma nocover
-                    pass
-            return self.get_RFC_rrule()
-        date = self.parse_date(s)
-        if date is not None:
-            date, found = self.parse_time(s, date)
-            return date
-        # maybe we have a simple time expression
-        date, found = self.parse_time(s, self.now_date)
-        if found:
-            return date
-        return None
 
     def parse_time(self, s, dt):
         m = RE_AT_TIME.search(s)
@@ -902,7 +908,7 @@ class RecurringEvent(object):
                     return day_names[bd]
             except Exception as e:
                 log.debug(f'byday_name({bd}): Exception {e}')
-                raise
+                return None
             return bd       # pragma nocover
 
         def byday_squasher(s):

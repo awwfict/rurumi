@@ -189,6 +189,7 @@ RE_DATE_DOTS = re.compile(r'^(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?$')
 RE_TIME_AFTER_END = re.compile(r'^(.*?)( (?:until|from|starting|except) .*?)( at \d{1,2}(?::\d{2})?(?:am|pm)?)(.*)$')
 RE_DAY_RANGE = re.compile(r'\b[а-я]+(?:-[а-я]+)+\b')
 RE_DOTTED_TIME = re.compile(r'\bв (\d{1,2})\.(\d{2})\b')
+RE_CLOCK_TIME = re.compile(r'\b(?:at|в|на)\s+(\d{1,2})(?:(?::|[.;-])(\d{2})|(\d{2}))\b')
 RE_DOTTED_DATE = re.compile(r'(?<!в )(?<!at )\b(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?\b')
 RE_ORDINAL_DIGITS = re.compile(r'^(\d{1,2})-[а-я]+$')
 RE_CYRILLIC = re.compile(r'[а-я]')
@@ -264,12 +265,32 @@ def dotted_date(m):
     return ' '.join(x for x in (monblans_en[int(month) - 1], str(int(day)), year) if x)
 
 
+def has_invalid_clock(text):
+    for match in RE_CLOCK_TIME.finditer(text.lower()):
+        # Validate only the newly supported compact, hyphen and semicolon forms.
+        if ':' in match.group(0) or '.' in match.group(0):
+            continue
+        hour = int(match.group(1))
+        minute = int(match.group(2) or match.group(3))
+        if hour > 23 or minute > 59:
+            return True
+    return False
+
+
+def normalize_clock(m):
+    hour = int(m.group(1))
+    minute = int(m.group(2) or m.group(3))
+    return 'at %d:%02d' % (hour, minute)
+
+
 def translate(text):
     """русская фраза -> английская для парсера. английский текст возвращается без изменений,
     кроме дат через точку: «12.03» — это 12 марта, а не 3 декабря"""
     s = text.lower().replace('ё', 'е')
     if not RE_CYRILLIC.search(s):
-        return RE_DOTTED_DATE.sub(dotted_date, text)
+        s = RE_CLOCK_TIME.sub(normalize_clock, text)
+        return RE_DOTTED_DATE.sub(dotted_date, s)
+    s = RE_CLOCK_TIME.sub(normalize_clock, s)
     s = RE_DOTTED_TIME.sub(r'в \1:\2', s)     # «в 10.30» — это время, а не дата
     s = RE_DAY_RANGE.sub(day_range, s)          # «пн-ср», «пн-вт-ср» -> «monday thru wednesday»
     s = ' '.join(translate_word(w) for w in RE_TOKEN.findall(s))

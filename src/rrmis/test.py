@@ -529,9 +529,9 @@ def tst_expression(string, expected, de):
             if known_failure:
                 print("Expected failure:", expected_params)
                 return
-            raise e         # pragma nocover
+            self.fail(str(e))         # pragma nocover
         if known_failure:
-            raise AssertionError("Known failure passed:", expected_params, string)  # pragma nocover
+            self.fail("Known failure passed: %r; input: %r" % (expected_params, string))  # pragma nocover
         self.maxDiff = 1000
         if de is not None:
             self.assertEqual(de, back_again)
