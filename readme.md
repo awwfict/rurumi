@@ -45,7 +45,6 @@ pip install rrmis
 ### естественные выражения
 * назначь встречу через вторник в полдень
 * поставь напоминание на следующий вторник на 11 вечера
----
 
 ## 2️⃣ как это работает
 русская фраза сначала переводится в английскую (`src/rrmis/ru.py`), а дальше её разбирает оригинальный парсер Recurrent:
@@ -71,8 +70,6 @@ pip install rrmis
 
 ### зависимости
 Rurumi, как и Recurrent, использует [parsedatetime][3] для парсинга дат и [python.dateutil][2] (если доступно) для оптимизации некоторых результатов。 для русских падежей используется [pymorphy3][5]。
-
----
 
 ## 3️⃣ как этим пользоваться
 ```python
@@ -118,16 +115,11 @@ consts.use24 = True
 r = RecurringEvent(now_date=datetime.datetime(2010, 1, 1), parse_constants=consts)
 ```
 
----
+## ©️ авторство
+* Recurrent вдохновлен похожей Ruby-библиотекой _Tickle_ от _Joshua Lippiner_, которая так же использует `parsedatetime` для естественного «человечного» распознавания。
 
-## благодарности
-* Recurrent вдохновлен похожей Ruby-библиотекой _Tickle_ от _Joshua Lippiner_, которая так же использует parsedatetime для естественного «человечного» распознавания。
-
-* хендлеры COUNT, BYSETPOS, BYWEEKNO, EXDATE и EXRULE, а так же функции форматирования реализованы при участии Joe Cool snoopyjc@gmail.com 
-https://github.com/snoopyjc !
-
-## ©️ автор
-Ken Van Haren [@squaredloss](http://twitter.com/squaredloss)
+- Ken Van Haren [X (ex. twitter)](http://twitter.com/squaredloss) - автор оригинала
+- Joe Cool snoopyjc@gmail.com [github](https://github.com/snoopyjc) - помощь с реализацией `COUNT`, `BYSETPOS`, `BYWEEKNO`, `EXDATE` и `EXRULE`, а так же функций форматирования 
 
 [1]: http://www.kanzaki.com/docs/ical/rrule.html
 [2]: https://pypi.org/project/python-dateutil
