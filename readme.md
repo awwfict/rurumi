@@ -8,8 +8,10 @@ Rurumi обращает строки типа «каждый вторник и �
 ```sh
 pip install rrmis
 ```
+
 ## 1️⃣ как это выглядит
-### даты
+
+### события с конкретнной датой
 * в следующий вторник 
 * завтра
 * через час
@@ -18,7 +20,7 @@ pip install rrmis
 * 3-й четверг апреля в 10 часов
 * на 40 день 2020 года
 
-### регуляркии
+### повторяющиеся события
 * в будни
 * каждое четвертое число месяца начиная с первого января 2010 и заканчивая 25 декабря 2020
 * каждый четверг до следующего месяца
@@ -42,18 +44,19 @@ pip install rrmis
 * каждый вт и пт на 14-й неделе года
 * каждый год 25 дек
 
-### естественные выражения
+### повседневные выражения
 * назначь встречу через вторник в полдень
 * поставь напоминание на следующий вторник на 11 вечера
 
 ## 2️⃣ как это работает
-русская фраза сначала переводится в английскую (`src/rrmis/ru.py`), а дальше её разбирает оригинальный парсер Recurrent:
-```
-каждую среду до 5 мая в 15:00  →  every wednesday until may 5 at 15:00  →  RRULE:BYDAY=WE;BYHOUR=15;BYMINUTE=0;INTERVAL=1;FREQ=WEEKLY;UNTIL=20100505
-```
-падежи приводятся к начальной форме с помощью [pymorphy3][5]。
+
+1. русская фраза переводится в английскую
+2. её разбирает оригинальный парсер Recurrent
+   > каждую среду до 5 мая в 15:00  →  every wednesday until may 5 at 15:00  →  RRULE:BYDAY=WE;BYHOUR=15;BYMINUTE=0;INTERVAL=1;FREQ=WEEKLY;UNTIL=20100505
+3. падежи приводятся к начальной форме с помощью [pymorphy3][5]。
 
 ### константы в `ru.py`
+
 `constants.py` оставлен как в оригинале, чтобы английский парсер работал без изменений。 русские списки лежат в `ru.py`, и у некоторых из них свои названия:
 
 | `ru.py` | `constants.py` | что это |
@@ -68,31 +71,49 @@ pip install rrmis
 | `WORDS` | — | остальные слова: «каждый» → every, «до» → until… |
 | `PHRASES` | — | фразы из нескольких слов: «раз в неделю», «в 9 утра», «до конца месяца»。 порядок важен |
 
-### зависимости
-Rurumi, как и Recurrent, использует [parsedatetime][3] для парсинга дат и [python.dateutil][2] (если доступно) для оптимизации некоторых результатов。 для русских падежей используется [pymorphy3][5]。
+### зависимостиии
+
+Rurumi, как и Recurrent, использует [parsedatetime][3] для дат и [python.dateutil][2] (если доступно) для оптимизации некоторых результатов。 для русских падежей используется [pymorphy3][5]。
 
 ## 3️⃣ как этим пользоваться
+вот парочка основных обращений вместе с ответами парсера на ниххх
+
 ```python
 import datetime; from rrmis.event_parser import RecurringEvent
+
 r = RecurringEvent(now_date=datetime.datetime(2010, 1, 1))
 
+#1) распарсить цикличную фразу
 r.parse('каждый день начиная со следующего вторника до февраля')
 >>> 'DTSTART:20100105\nRRULE:FREQ=DAILY;INTERVAL=1;UNTIL=20100201'
-
+```
+```
+#2) спросить циклична r или нет
 r.is_recurring
 >>> True
-
+```
+```
+#3) посмотреть инфо. вид 'дата старта | временной промежуток (день/час/минута и др) | сколько раз | когда конец'
 r.get_params()
 >>> {'dtstart': '20100105', 'freq': 'daily', 'interval': 1, 'until': '20100201'}
-
+```
+```
+#4) распарсить фрагмент с конкретной датой
 r.parse('2 февраля')
-datetime.datetime(2010, 2, 2, 0, 0)
-
-r.parse('это вообще не дата')
-
+>>> datetime.datetime(2010, 2, 2, 0, 0)
+```
+```
+#5) шо будет если парсить слова в которых нет даты
+r.parse('няняня')
+>>>
+```
+```
+#6) переформатировать инфо с языка парсера на человеческий 
 r.format('DTSTART:20100105\nRRULE:FREQ=DAILY;INTERVAL=1;UNTIL=20100201')
 >>> 'daily from Tue Jan 5, 2010 to Mon Feb 1, 2010'
-
+```
+```
+#7) распарсить и отформатировать результат перед выводом 
 r.format(r.parse('по пятницам дважды'))
 >>> 'every Fri twice'
 ```
@@ -100,14 +121,16 @@ r.format(r.parse('по пятницам дважды'))
 👉🏻 можно добавить python-dateutil чтобы работать с повторениями ^_^ ::
 ```python
 from dateutil import rrule
+
 rr = rrule.rrulestr(r.get_RFC_rrule())
 rr.after(datetime.datetime(2010, 1, 2))
 datetime.datetime(2010, 1, 5, 0, 0)
+
 rr.after(datetime.datetime(2010, 1, 25))
 datetime.datetime(2010, 1, 26, 0, 0)
 ```
 
-👉🏻 и еще в дополнение к вышесказанному можно настроить регион для смены формата `parsedatetime`:
+👉🏻 ииии еще в дополнение к вышесказанному можно настроить регион для смены формата `parsedatetime`:
 ```python
 consts = parsedatetime.Constants(localeID='ru_RU', usePyICU=False)
 consts.use24 = True
@@ -116,10 +139,10 @@ r = RecurringEvent(now_date=datetime.datetime(2010, 1, 1), parse_constants=const
 ```
 
 ## ©️ авторство
-* Recurrent вдохновлен похожей Ruby-библиотекой _Tickle_ от _Joshua Lippiner_, которая так же использует `parsedatetime` для естественного «человечного» распознавания。
+Recurrent вдохновлен похожей Ruby-библиотекой _Tickle_ от _Joshua Lippiner_, которая так же использует `parsedatetime` для естественного «человечного» распознавания。
 
-- Ken Van Haren [X (ex. twitter)](http://twitter.com/squaredloss) - автор оригинала
-- Joe Cool snoopyjc@gmail.com [github](https://github.com/snoopyjc) - помощь с реализацией `COUNT`, `BYSETPOS`, `BYWEEKNO`, `EXDATE` и `EXRULE`, а так же функций форматирования 
+- **Ken Van Haren** [X (ex. twitter)](http://twitter.com/squaredloss) - автор оригинала
+- **Joe Cool** snoopyjc@gmail.com | [github](https://github.com/snoopyjc) - помощь с реализацией `COUNT`, `BYSETPOS`, `BYWEEKNO`, `EXDATE` и `EXRULE`, а так же функций форматирования 
 
 [1]: http://www.kanzaki.com/docs/ical/rrule.html
 [2]: https://pypi.org/project/python-dateutil
