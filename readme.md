@@ -53,7 +53,7 @@ pip install rrmis
 
 1. русская фраза переводится в английскую
 2. её разбирает оригинальный парсер Recurrent
-> 👉🏻 цепочка `каждую среду до 5 мая в 15:00`  →  `every wednesday until may 5 at 15:00`  →  `RRULE:BYDAY=WE;BYHOUR=15;BYMINUTE=0;INTERVAL=1;FREQ=WEEKLY;UNTIL=20100505`
+> 👉🏻 цепочка такая: `каждую среду до 5 мая в 15:00`  →  `every wednesday until may 5 at 15:00`  →  `RRULE:BYDAY=WE;BYHOUR=15;BYMINUTE=0;INTERVAL=1;FREQ=WEEKLY;UNTIL=20100505`
 3. падежи приводятся к начальной форме
 
 ### константы в `ru.py`
