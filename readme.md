@@ -45,8 +45,8 @@ pip install rrmis
 ### естественные выражения
 * назначь встречу через вторник в полдень
 * поставь напоминание на следующий вторник на 11 вечера
+---
 
-### ︶ ⏝ ︶ ୨୧ ︶ ⏝ ︶
 ## 2️⃣ как это работает
 русская фраза сначала переводится в английскую (`src/rrmis/ru.py`), а дальше её разбирает оригинальный парсер Recurrent:
 ```
@@ -57,7 +57,7 @@ pip install rrmis
 ### константы в `ru.py`
 `constants.py` оставлен как в оригинале, чтобы английский парсер работал без изменений。 русские списки лежат в `ru.py`, и у некоторых из них свои названия:
 
-| в `ru.py` | аналог в `constants.py` | что это |
+| `ru.py` | `constants.py` | что это |
 |---|---|---|
 | `holis` | `DoWs` | дни недели + будни и выходные。 номер строки = день, порядок не менять |
 | `RE_holis` | `RE_DOWS` | те же дни, готовые к поиску в тексте |
@@ -72,37 +72,41 @@ pip install rrmis
 ### зависимости
 Rurumi, как и Recurrent, использует [parsedatetime][3] для парсинга дат и [python.dateutil][2] (если доступно) для оптимизации некоторых результатов。 для русских падежей используется [pymorphy3][5]。
 
-### ︶ ⏝ ︶ ୨୧ ︶ ⏝ ︶
+---
+
 ## 3️⃣ как этим пользоваться
 ```python
->>> import datetime
->>> from rrmis.event_parser import RecurringEvent
->>> r = RecurringEvent(now_date=datetime.datetime(2010, 1, 1))
->>> r.parse('каждый день начиная со следующего вторника до февраля')
-'DTSTART:20100105\nRRULE:FREQ=DAILY;INTERVAL=1;UNTIL=20100201'
->>> r.is_recurring
-True
->>> r.get_params()
-{'dtstart': '20100105', 'freq': 'daily', 'interval': 1, 'until': '20100201'}
+import datetime; from rrmis.event_parser import RecurringEvent
+r = RecurringEvent(now_date=datetime.datetime(2010, 1, 1))
 
->>> r.parse('2 февраля')
+r.parse('каждый день начиная со следующего вторника до февраля')
+>>> 'DTSTART:20100105\nRRULE:FREQ=DAILY;INTERVAL=1;UNTIL=20100201'
+
+r.is_recurring
+>>> True
+
+r.get_params()
+>>> {'dtstart': '20100105', 'freq': 'daily', 'interval': 1, 'until': '20100201'}
+
+r.parse('2 февраля')
 datetime.datetime(2010, 2, 2, 0, 0)
 
->>> r.parse('это вообще не дата')
+r.parse('это вообще не дата')
 
->>> r.format('DTSTART:20100105\nRRULE:FREQ=DAILY;INTERVAL=1;UNTIL=20100201')
-'daily from Tue Jan 5, 2010 to Mon Feb 1, 2010'
->>> r.format(r.parse('по пятницам дважды'))
-'every Fri twice'
->>>
+r.format('DTSTART:20100105\nRRULE:FREQ=DAILY;INTERVAL=1;UNTIL=20100201')
+>>> 'daily from Tue Jan 5, 2010 to Mon Feb 1, 2010'
+
+r.format(r.parse('по пятницам дважды'))
+>>> 'every Fri twice'
 ```
+
 👉🏻 можно добавить python-dateutil чтобы работать с повторениями ^_^ ::
 ```python
->>> from dateutil import rrule
->>> rr = rrule.rrulestr(r.get_RFC_rrule())
->>> rr.after(datetime.datetime(2010, 1, 2))
+from dateutil import rrule
+rr = rrule.rrulestr(r.get_RFC_rrule())
+rr.after(datetime.datetime(2010, 1, 2))
 datetime.datetime(2010, 1, 5, 0, 0)
->>> rr.after(datetime.datetime(2010, 1, 25))
+rr.after(datetime.datetime(2010, 1, 25))
 datetime.datetime(2010, 1, 26, 0, 0)
 ```
 
@@ -114,11 +118,12 @@ consts.use24 = True
 r = RecurringEvent(now_date=datetime.datetime(2010, 1, 1), parse_constants=consts)
 ```
 
-### ︶ ⏝ ︶ ୨୧ ︶ ⏝ ︶
-## 💕 благодарности
+---
+
+## благодарности
 * Recurrent вдохновлен похожей Ruby-библиотекой _Tickle_ от _Joshua Lippiner_, которая так же использует parsedatetime для естественного «человечного» распознавания。
 
-* хендлеры COUNT, BYSETPOS, BYWEEKNO, EXDATE и EXRULE,а так же функции форматирования реализованы при участии Joe Cool snoopyjc@gmail.com 
+* хендлеры COUNT, BYSETPOS, BYWEEKNO, EXDATE и EXRULE, а так же функции форматирования реализованы при участии Joe Cool snoopyjc@gmail.com 
 https://github.com/snoopyjc !
 
 ## ©️ автор
